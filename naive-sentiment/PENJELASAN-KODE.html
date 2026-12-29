@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penjelasan Kode Go</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: buku catatan kuliah yang rapi: tenang, jelas, tiap baris kode punya artinya.
+   IDEA: lembar anotasi kode: kode di kiri, catatan pinggir di kanan, seperti listing yang dicoret dosen.
+   PICTURE: peta alur program (browser → server → algoritma) lalu tabel anotasi per file.
+   COLOUR and TYPE: putih, hitam, merah sinyal #e4002b sama seperti websitenya; Archivo + JetBrains Mono.
+   LAYOUT: tepi kiri tegas, nomor baris menggantung, garis atas tebal tiap file. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--grey:light-dark(#666,#9a9a9a);--line:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);border-top:6px solid var(--ink)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-stretch:112%;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-stretch:112%;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2 code{font-size:.9em}
+p{max-width:72ch;margin:0 0 12px}
+.lede{font-size:17px;color:var(--grey)}
+code,.c{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.9em;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+p code,td.e code,li code{background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
+nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--grey);font-weight:600;border-bottom:2px solid var(--ink)}
+td.n{color:var(--red);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;width:4.5em}
+td.c{white-space:pre-wrap;word-break:break-word;background:var(--soft);width:44%;font-size:13.5px;line-height:1.55}
+td.e{line-height:1.55}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0;margin:22px 0 6px;border:2px solid var(--ink)}
+.flow div{padding:16px 18px;border-right:2px solid var(--ink);position:relative}
+.flow div:last-child{border-right:0}
+.flow b{display:block;font-size:20px;font-stretch:112%;font-weight:800;margin-bottom:4px}
+.flow span{font-size:14px;color:var(--grey)}
+.flow .hot{background:var(--red);color:#fff}.flow .hot span{color:#fff}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 28px;margin-top:18px}
+.files div{border-top:2px solid var(--ink);padding-top:8px;font-size:15px}
+.files code{font-weight:600;font-size:15px;background:none;padding:0}
+.tip{border-left:4px solid var(--red);padding:8px 14px;background:var(--soft);max-width:72ch;margin:14px 0}
+footer{font-size:13px;color:var(--grey)}
+@media(max-width:900px){nav{position:static}}
+@media(max-width:600px){.flow div{border-right:0;border-bottom:2px solid var(--ink)}.flow div:last-child{border-bottom:0}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:4px 0;width:auto}.stack td.c{padding:8px 10px}.stack td.n::before{content:"Baris "}}
+</style>
+</head>
+<body>
+
+<header class="band" style="border-top-width:12px">
+<div class="wrap">
+<h1>Penjelasan seluruh kode Go: Naive String Matching iteratif vs rekursif</h1>
+<p class="lede">Bagian pertama berisi kamus syntax Go yang dipakai di proyek. Setelah itu, setiap file dibahas baris demi baris: kode di kiri, artinya di kanan. Nomor baris sama dengan nomor di editor (VS Code, Notepad++), jadi bisa dibaca sambil membuka file aslinya.</p>
+<div class="flow" aria-label="Alur program">
+  <div><b>Browser</b><span>Membuka alamat /, /hasil, atau /langkah.</span></div>
+  <div><b>main.go</b><span>Membaca dataset, mengukur waktu, menulis halaman HTML dengan fmt.Fprint.</span></div>
+  <div class="hot"><b>algoritma.go</b><span>Inti tugas: naiveIteratif dan naiveRekursif.</span></div>
+  <div><b>langkah.go</b><span>Mencatat setiap langkah untuk halaman Langkah demi Langkah.</span></div>
+</div>
+<div class="files" id="fileList"></div>
+</div>
+</header>
+
+<nav><div class="scroll" id="nav"></div></nav>
+
+<section class="band" id="kamus">
+<div class="wrap">
+<h2>Kamus syntax Go</h2>
+<p>Semua bentuk penulisan Go yang muncul di proyek ini, dari yang paling dasar. Bagi yang sudah belajar C, kolom terakhir menunjukkan padanannya.</p>
+<div class="scroll"><table class="stack" id="tblKamus"></table></div>
+</div>
+</section>
+
+<div id="fileSections"></div>
+
+<section class="band" id="html">
+<div class="wrap">
+<h2>Alur website dari awal sampai hasil muncul</h2>
+<ol>
+  <li><code>go run .</code> menjalankan <code>main()</code>: dataset dibaca ke slice <code>judul</code> dan <code>rating</code>, lalu server dinyalakan di port 8080.</li>
+  <li>Browser membuka <code>http://localhost:8080/</code>, lalu Go menjalankan <code>halamanUtama</code> dan menulis halaman form dengan <code>fmt.Fprint(w, …)</code>.</li>
+  <li>Tombol <b>Bandingkan</b> ditekan, lalu browser membuka <code>/hasil?positif=…&amp;negatif=…&amp;ulang=5</code>, dan Go menjalankan <code>halamanHasil</code>.</li>
+  <li>Untuk setiap kata: hitung kemunculan, produk, dan rating, lalu ukur waktu <code>ukurIteratif</code> dan <code>ukurRekursif</code>. Setelah semua kata selesai, tampilkan judul pemenang, angka besar, grafik batang, tabel, dan kotak pengecekan.</li>
+  <li>Halaman <b>Uji Skalabilitas</b> (<code>/skala</code>) menjalankan <code>halamanSkala</code>: satu kata diukur pada 10%, 25%, 50%, 75%, dan 100% data, lalu digambar sebagai grafik garis SVG dan dicek siapa yang unggul.</li>
+  <li>Halaman <b>Langkah demi Langkah</b> (<code>/langkah</code>) menjalankan <code>langkahIteratif</code> dan <code>langkahRekursif</code>, lalu menampilkan isi slice <code>catatan</code>.</li>
+</ol>
+<p>Tidak ada JavaScript: semua halaman ditulis langsung oleh Go, dan semua perhitungan dilakukan di Go.</p>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">Disusun untuk tugas Analisa Kompleksitas Algoritma: website pendeteksi kata sentimen pada Amazon Products Dataset 2023 dengan Naive String Matching O(n·m).</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- kamus: [syntax, contoh di proyek, arti, padanan C] ---------- */
+const kamus = [
+ [
+  "package main",
+  "package main",
+  "Setiap file Go diawali nama package. <code>main</code> berarti program bisa dijalankan dan dimulai dari <code>func main()</code>. Ketiga file memakai package yang sama, jadi fungsi di algoritma.go bisa langsung dipanggil dari main.go.",
+  "—"
+ ],
+ [
+  "import",
+  "import (\n  \"fmt\"\n  \"strings\"\n)",
+  "Memakai package dari pustaka standar Go. Cara memanggilnya: nama package lalu titik, misalnya <code>strings.ToLower(…)</code>.",
+  "#include"
+ ],
+ [
+  "const",
+  "const maksBaris = 100000",
+  "Konstanta: nilainya tetap dan tidak bisa diubah saat program berjalan.",
+  "#define / const"
+ ],
+ [
+  "var",
+  "var judul []string",
+  "Membuat variabel. Tanpa nilai awal, isinya <i>zero value</i>: 0 untuk angka, \"\" untuk string, kosong (<code>nil</code>) untuk slice.",
+  "char *judul[];"
+ ],
+ [
+  ":=",
+  "n := len(teks)",
+  "Cara singkat membuat variabel baru; tipenya ditebak otomatis. Hanya boleh di dalam fungsi.",
+  "int n = strlen(teks);"
+ ],
+ [
+  "=",
+  "jumlah = 1",
+  "Mengisi variabel yang <b>sudah ada</b>.",
+  "="
+ ],
+ [
+  "Tipe data",
+  "int  float64  string  bool",
+  "<code>int</code> bilangan bulat, <code>float64</code> bilangan desimal, <code>string</code> teks, <code>bool</code> true/false.",
+  "int, double, char*, bool"
+ ],
+ [
+  "func",
+  "func naiveIteratif(teks string, pola string) int {",
+  "Membuat fungsi: <code>func nama(parameter tipe) tipeKembali</code>. Tipe ditulis <b>setelah</b> nama variabel.",
+  "int naiveIteratif(char *teks, char *pola)"
+ ],
+ [
+  "Dua nilai kembali",
+  "func ukurIteratif(…) (float64, int)\nwaktu, total := ukurIteratif(…)",
+  "Fungsi Go boleh mengembalikan lebih dari satu nilai sekaligus.",
+  "tidak ada (pakai pointer)"
+ ],
+ [
+  "return",
+  "return jumlah",
+  "Mengembalikan nilai dan keluar dari fungsi. <code>return</code> saja (tanpa nilai) untuk fungsi yang tidak mengembalikan apa-apa.",
+  "return"
+ ],
+ [
+  "if / else",
+  "if j == m {\n} else {\n}",
+  "Percabangan. Kondisi ditulis tanpa kurung, tetapi kurung kurawal wajib.",
+  "if (j == m) { } else { }"
+ ],
+ [
+  "for (3 bagian)",
+  "for i := 0; i <= n-m; i++ {",
+  "Perulangan: awal; kondisi; langkah. Go hanya punya kata kunci <code>for</code>.",
+  "for (int i=0; i<=n-m; i++)"
+ ],
+ [
+  "for (seperti while)",
+  "for j < m && teks[i+j] == pola[j] {",
+  "<code>for</code> dengan satu kondisi bekerja seperti <code>while</code>.",
+  "while (…)"
+ ],
+ [
+  "for { } (tanpa kondisi)",
+  "for {\n    …\n    break\n}",
+  "Perulangan terus-menerus sampai dihentikan dengan <code>break</code>.",
+  "while (1)"
+ ],
+ [
+  "break / continue",
+  "break    continue",
+  "<code>break</code> keluar dari loop. <code>continue</code> lompat ke putaran berikutnya.",
+  "sama"
+ ],
+ [
+  "Operator",
+  "++  +=  ==  !=  <=  &&  ||",
+  "<code>i++</code> tambah 1, <code>x += y</code> berarti x = x + y, <code>==</code> sama dengan, <code>!=</code> tidak sama, <code>&&</code> dan, <code>||</code> atau. <code>&&</code> berhenti lebih awal jika bagian kiri sudah salah.",
+  "sama"
+ ],
+ [
+  "Indeks string",
+  "teks[i+j]",
+  "Mengambil huruf ke-k dari string (mulai dari 0).",
+  "teks[i+j]"
+ ],
+ [
+  "len()",
+  "len(teks)  len(judul)",
+  "Panjang string atau jumlah isi slice.",
+  "strlen()"
+ ],
+ [
+  "Slice []T",
+  "[]string{\"a\", \"b\"}",
+  "Array yang ukurannya bisa bertambah.",
+  "array"
+ ],
+ [
+  "append",
+  "judul = append(judul, x)",
+  "Menambah isi slice. Hasilnya harus ditampung lagi ke variabelnya.",
+  "—"
+ ],
+ [
+  "Potong string s[:k]",
+  "teks[:60]",
+  "Mengambil huruf ke-0 sampai ke-59.",
+  "strncpy"
+ ],
+ [
+  "_",
+  "nilai, _ = strconv.ParseFloat(…)",
+  "Membuang nilai yang tidak dipakai. Go menolak dikompilasi jika ada variabel yang dibuat tapi tidak dipakai.",
+  "—"
+ ],
+ [
+  "Konversi tipe",
+  "float64(ulang)",
+  "Mengubah tipe. Go tidak mau langsung membagi float64 dengan int, jadi int harus diubah dulu.",
+  "(double) ulang"
+ ],
+ [
+  "Rekursi",
+  "return naiveRekursif(teks, pola, i, j+1)",
+  "Fungsi memanggil dirinya sendiri dengan masalah yang lebih kecil, sampai bertemu kasus basis.",
+  "sama"
+ ],
+ [
+  "err dan nil",
+  "file, err := os.Open(namaFile)\nif err != nil { … }",
+  "Jika fungsi bisa gagal, ia mengembalikan <code>err</code>. <code>nil</code> berarti tidak ada error (berhasil).",
+  "if (file == NULL)"
+ ],
+ [
+  "defer",
+  "defer file.Close()",
+  "Menunda perintah sampai fungsi selesai, supaya file pasti ditutup.",
+  "fclose() di akhir"
+ ],
+ [
+  "Format cetak",
+  "%d  %s  %.2f  %.3f  %c",
+  "<code>%d</code> bilangan bulat, <code>%s</code> string, <code>%.2f</code> desimal 2 angka, <code>%c</code> satu huruf. Dipakai di Printf, Fprintf, Sprintf.",
+  "printf"
+ ],
+ [
+  "fmt.Println / Fprint / Sprintf",
+  "fmt.Println(\"…\")\nfmt.Fprint(w, \"…\")\nfmt.Sprintf(\"i=%d\", i)",
+  "<code>Println</code> mencetak ke terminal. <code>Fprint</code>/<code>Fprintf</code> menulis ke tujuan tertentu (di sini halaman website <code>w</code>). <code>Sprintf</code> tidak mencetak, tetapi menghasilkan string.",
+  "printf / fprintf / sprintf"
+ ],
+ [
+  "String backtick",
+  "`<style> … </style>`",
+  "String yang boleh lebih dari satu baris, dipakai untuk menulis CSS dan HTML yang panjang.",
+  "—"
+ ]
+];
+document.getElementById('tblKamus').innerHTML =
+  '<thead><tr><th>Syntax</th><th>Contoh di proyek</th><th>Arti</th><th>Di C</th></tr></thead><tbody>' +
+  kamus.map(([s, c, e, ccc]) => `<tr><td><b>${esc(s)}</b></td><td class="c">${esc(c)}</td><td class="e">${e}</td><td class="e"><code>${esc(ccc)}</code></td></tr>`).join('') + '</tbody>';
+
+const files = [
+ {
+  "id": "gomod",
+  "name": "go.mod",
+  "role": "Identitas proyek. File ini yang dicari oleh <code>go run .</code>; jika tidak ada, muncul error \"go.mod file not found\".",
+  "rows": [
+   [
+    "1",
+    "module naivesentimen",
+    "Nama proyek."
+   ],
+   [
+    "3",
+    "go 1.22",
+    "Versi Go minimal."
+   ]
+  ]
+ },
+ {
+  "id": "algoritma",
+  "name": "algoritma.go",
+  "role": "<b>Inti tugas.</b> Naive String Matching versi iteratif dan rekursif, serta penghitung perbandingan huruf.",
+  "rows": [
+   [
+    "1",
+    "package main",
+    "Masuk package main, sama dengan file lain."
+   ],
+   [
+    "3",
+    "func naiveIteratif(teks string, pola string) int {",
+    "Fungsi dengan dua parameter string. Mengembalikan <code>int</code>, yaitu berapa kali pola muncul di teks."
+   ],
+   [
+    "4–6",
+    "n := len(teks)\nm := len(pola)\njumlah := 0",
+    "n = panjang teks, m = panjang pola, jumlah = penghitung kemunculan (mulai 0)."
+   ],
+   [
+    "8",
+    "for i := 0; i <= n-m; i++ {",
+    "<b>Loop luar</b>: i adalah posisi awal pola di teks, dari 0 sampai n−m. Jumlah putaran n−m+1."
+   ],
+   [
+    "9",
+    "j := 0",
+    "Mulai mencocokkan dari huruf pertama pola."
+   ],
+   [
+    "10–12",
+    "for j < m && teks[i+j] == pola[j] {\n    j++\n}",
+    "<b>Loop dalam</b> (seperti while): selama j belum melewati pola DAN huruf teks ke-(i+j) sama dengan huruf pola ke-j, j maju satu. Karena <code>&&</code>, jika <code>j < m</code> sudah salah maka <code>teks[i+j]</code> tidak dicek, sehingga tidak keluar batas."
+   ],
+   [
+    "13–15",
+    "if j == m {\n    jumlah++\n}",
+    "Jika j sampai m, semua huruf cocok: pola ditemukan di posisi i."
+   ],
+   [
+    "17",
+    "return jumlah",
+    "Mengembalikan jumlah kemunculan."
+   ],
+   [
+    "20",
+    "func naiveRekursif(teks string, pola string, i int, j int) int {",
+    "Satu-satunya fungsi rekursif. <code>i</code> = posisi geser pola, <code>j</code> = huruf pola ke berapa yang sedang dicek. Dipanggil pertama kali dengan <code>naiveRekursif(teks, pola, 0, 0)</code>. Strukturnya dibuat <b>sama dengan naiveIteratif</b>: kondisi di baris 24 sama dengan kondisi loop dalam iteratif, dan baris 27–31 sama dengan <code>if j == m { jumlah++ }</code> lalu <code>i++</code>."
+   ],
+   [
+    "21–23",
+    "if i > len(teks)-len(pola) {\n    return 0\n}",
+    "<b>BASE CASE</b>: semua posisi sudah dicek (i > n − m), jadi rekursi berhenti dan mengembalikan 0."
+   ],
+   [
+    "24–26",
+    "if j < len(pola) && teks[i+j] == pola[j] {\n    return naiveRekursif(teks, pola, i, j+1)\n}",
+    "<b>REKURSIF CASE 1 (huruf cocok)</b>: j belum melewati pola DAN huruf teks sama dengan huruf pola, maka tetap di posisi i dan cek huruf berikutnya (j+1). Sama dengan <code>j++</code> pada loop dalam iteratif. Perbandingan <code>teks[i+j] == pola[j]</code> di sini adalah <b>operasi dasar</b>."
+   ],
+   [
+    "27–31",
+    "jumlah := 0\nif j == len(pola) {\n    jumlah = 1\n}\nreturn jumlah + naiveRekursif(teks, pola, i+1, 0)",
+    "<b>REKURSIF CASE 2 (selesai di posisi i)</b>: sampai di sini artinya huruf berbeda atau semua huruf sudah cocok. Jika j == m (ketemu), jumlah = 1; jika tidak, 0. Lalu pindah ke posisi berikutnya (i+1) mulai dari huruf pertama (j = 0). Sama dengan <code>if j == m { jumlah++ }</code> dan <code>i++</code> pada iteratif."
+   ],
+   [
+    "34–37",
+    "func hitungPerbandingan(teks string, pola string) int {\n    n := len(teks)\n    m := len(pola)\n    banyak := 0",
+    "Menghitung berapa kali huruf dibandingkan. Dipisah dari fungsi utama supaya penghitung tidak ikut memperlambat pengukuran waktu."
+   ],
+   [
+    "39–46",
+    "for i := 0; i <= n-m; i++ {\n    for j := 0; j < m; j++ {\n        banyak++\n        if teks[i+j] != pola[j] {\n            break\n        }\n    }\n}",
+    "Dua loop yang sama dengan naiveIteratif. Setiap perbandingan dihitung (<code>banyak++</code>). <code>break</code> hanya keluar dari loop j; loop i tetap lanjut."
+   ],
+   [
+    "47",
+    "return banyak",
+    "Paling banyak (n−m+1)·m."
+   ]
+  ]
+ },
+ {
+  "id": "langkah",
+  "name": "langkah.go",
+  "role": "Isinya sama dengan algoritma.go, tetapi setiap langkah dicatat ke slice <code>catatan</code> untuk halaman \"Langkah demi Langkah\".",
+  "rows": [
+   [
+    "3–6",
+    "import (\n  \"fmt\"\n  \"strings\"\n)",
+    "<b>fmt</b> untuk membuat teks catatan (Sprintf), <b>strings</b> untuk Repeat."
+   ],
+   [
+    "8",
+    "var catatan []string",
+    "Slice global penampung semua catatan langkah."
+   ],
+   [
+    "10–13",
+    "func langkahIteratif(teks string, pola string) int {\n    n := len(teks)\n    m := len(pola)\n    jumlah := 0",
+    "Sama dengan naiveIteratif."
+   ],
+   [
+    "15–20",
+    "for i := 0; i <= n-m; i++ {\n    j := 0\n    for j < m && teks[i+j] == pola[j] {\n        catatan = append(catatan, fmt.Sprintf(\"i=%d j=%d  '%c' == '%c'  cocok, lanjut\", …))\n        j++\n    }",
+    "Setiap huruf yang cocok dicatat. <code>fmt.Sprintf</code> membuat string: <code>%d</code> diganti angka i dan j, <code>%c</code> diganti huruf."
+   ],
+   [
+    "21–26",
+    "if j == m {\n    catatan = append(catatan, …\"KETEMU di posisi %d\"…)\n    jumlah++\n} else {\n    catatan = append(catatan, …\"gagal, geser ke i=%d\"…)\n}",
+    "Mencatat apakah pola ketemu atau gagal di posisi i."
+   ],
+   [
+    "28–29",
+    "catatan = append(catatan, fmt.Sprintf(\"selesai, ketemu %d kali\", jumlah))\nreturn jumlah",
+    "Catatan terakhir."
+   ],
+   [
+    "32–34",
+    "func langkahRekursif(teks string, pola string, i int, j int, kedalaman int) int {\n    spasi := strings.Repeat(\"| \", kedalaman)\n    awal := fmt.Sprintf(\"%snaiveRekursif(i=%d, j=%d)  \", spasi, i, j)",
+    "Sama dengan naiveRekursif, ditambah parameter <code>kedalaman</code> (banyaknya pemanggilan yang sedang menunggu di call stack). <code>strings.Repeat</code> membuat garis \"| \" sebanyak kedalaman."
+   ],
+   [
+    "36–39",
+    "if i > len(teks)-len(pola) {\n    catatan = append(catatan, awal+\"i > n-m -> BASE CASE, return 0\")\n    return 0\n}",
+    "Base case, dicatat lalu berhenti."
+   ],
+   [
+    "40–43",
+    "if j < len(pola) && teks[i+j] == pola[j] {\n    catatan = append(catatan, awal+fmt.Sprintf(\"… REKURSIF CASE 1, lanjut j+1\", …))\n    return langkahRekursif(teks, pola, i, j+1, kedalaman+1)\n}",
+    "Rekursif case 1: huruf cocok dicatat, lalu lanjut ke huruf berikutnya. Kedalaman bertambah 1."
+   ],
+   [
+    "44–51",
+    "jumlah := 0\nif j == len(pola) {\n    jumlah = 1\n    catatan = append(catatan, awal+\"j == m -> KETEMU, REKURSIF CASE 2, …\")\n} else {\n    catatan = append(catatan, awal+fmt.Sprintf(\"… != … REKURSIF CASE 2, …\", …))\n}\nreturn jumlah + langkahRekursif(teks, pola, i+1, 0, kedalaman+1)",
+    "Rekursif case 2: dicatat apakah ketemu atau gagal, lalu geser ke posisi i+1."
+   ]
+  ]
+ },
+ {
+  "id": "main",
+  "name": "main.go",
+  "role": "Membaca dataset, mengukur waktu, dan membuat halaman website.",
+  "rows": [
+   [
+    "3–13",
+    "import (\n  \"encoding/csv\" \"fmt\" \"html\" \"io\"\n  \"net/http\" \"os\" \"strconv\" \"strings\" \"time\"\n)",
+    "<b>encoding/csv</b> membaca file CSV, <b>fmt</b> mencetak teks, <b>html</b> mengamankan teks yang ditampilkan, <b>io</b> untuk tanda akhir file (EOF), <b>net/http</b> membuat server web, <b>os</b> membuka file, <b>strconv</b> mengubah teks menjadi angka, <b>strings</b> mengolah teks, <b>time</b> mengukur waktu."
+   ],
+   [
+    "15",
+    "const namaFile = \"amazon_products.csv\"",
+    "Nama file dataset dari Kaggle; letakkan di folder yang sama."
+   ],
+   [
+    "17",
+    "const maksBaris = 100000",
+    "Batas baris yang dibaca. Ubah ke 0 untuk membaca semua (±1,4 juta, lebih lama)."
+   ],
+   [
+    "19–21",
+    "var judul []string\nvar rating []float64\nvar sumberData string",
+    "Variabel global: semua judul (huruf kecil), rating setiap judul, dan nama sumber data. Indeks judul dan rating sejajar: <code>judul[5]</code> memiliki rating <code>rating[5]</code>."
+   ],
+   [
+    "23–24",
+    "func main() {\n    bacaDataset()",
+    "Fungsi pertama yang dijalankan. Pertama, dataset dibaca."
+   ],
+   [
+    "26–28",
+    "http.HandleFunc(\"/\", halamanUtama)\nhttp.HandleFunc(\"/hasil\", halamanHasil)\nhttp.HandleFunc(\"/langkah\", halamanLangkah)",
+    "Menghubungkan alamat website dengan fungsi. Contoh: saat browser membuka /hasil, fungsi halamanHasil dijalankan. Nama fungsi ditulis tanpa kurung."
+   ],
+   [
+    "29",
+    "http.HandleFunc(\"/skala\", halamanSkala)",
+    "Alamat baru <code>/skala</code> untuk halaman Uji Skalabilitas."
+   ],
+   [
+    "31–33",
+    "fmt.Println(\"Server berjalan, buka http://localhost:8080\")\n…\nhttp.ListenAndServe(\":8080\", nil)",
+    "Mencetak pesan lalu menyalakan server di port 8080. Program terus berjalan sampai Ctrl+C ditekan."
+   ],
+   [
+    "36–42",
+    "func bacaDataset() {\n    file, err := os.Open(namaFile)\n    if err != nil {\n        fmt.Println(…)\n        buatDataContoh()\n        return\n    }",
+    "Membuka file. Jika gagal (file tidak ada), program memakai data contoh lalu keluar dari fungsi dengan <code>return</code>."
+   ],
+   [
+    "43",
+    "defer file.Close()",
+    "File akan ditutup otomatis saat bacaDataset selesai."
+   ],
+   [
+    "45–47",
+    "pembaca := csv.NewReader(file)\npembaca.LazyQuotes = true\npembaca.FieldsPerRecord = -1",
+    "Membuat pembaca CSV. LazyQuotes = toleran terhadap tanda kutip yang tidak rapi. FieldsPerRecord = −1 berarti jumlah kolom per baris boleh berbeda."
+   ],
+   [
+    "49–54",
+    "header, err := pembaca.Read()\nif err != nil { … }",
+    "Membaca baris pertama, berisi nama-nama kolom."
+   ],
+   [
+    "56–65",
+    "kolomJudul := -1\nkolomRating := -1\nfor k := 0; k < len(header); k++ {\n    if header[k] == \"title\" { kolomJudul = k }\n    if header[k] == \"stars\" { kolomRating = k }\n}",
+    "<b>Sequential search</b>: memeriksa nama kolom satu per satu untuk menemukan posisi kolom \"title\" dan \"stars\". Nilai −1 berarti belum ditemukan."
+   ],
+   [
+    "66–70",
+    "if kolomJudul == -1 { … buatDataContoh() … }",
+    "Jika kolom title tidak ada, pakai data contoh."
+   ],
+   [
+    "73–76",
+    "for {\n    if maksBaris != 0 && len(judul) >= maksBaris {\n        break\n    }",
+    "Loop tanpa kondisi: membaca baris demi baris. Berhenti jika sudah mencapai batas maksBaris."
+   ],
+   [
+    "77–80",
+    "baris, err := pembaca.Read()\nif err == io.EOF {\n    break\n}",
+    "Membaca satu baris. <code>io.EOF</code> berarti file sudah habis."
+   ],
+   [
+    "81–86",
+    "if err != nil {\n    continue\n}\nif kolomJudul >= len(baris) {\n    continue\n}",
+    "Baris yang rusak, atau yang kolomnya kurang, dilewati."
+   ],
+   [
+    "88",
+    "judul = append(judul, strings.ToLower(baris[kolomJudul]))",
+    "Menyimpan judul dalam huruf kecil, supaya \"Cheap\" dan \"cheap\" dianggap sama. Ini dilakukan sekali saja di sini, jadi tidak ikut terhitung waktunya."
+   ],
+   [
+    "90–94",
+    "nilai := 0.0\nif kolomRating != -1 && kolomRating < len(baris) {\n    nilai, _ = strconv.ParseFloat(baris[kolomRating], 64)\n}\nrating = append(rating, nilai)",
+    "Mengubah teks rating (misalnya \"4.5\") menjadi angka desimal. Error-nya dibuang dengan <code>_</code>; jika gagal, nilai = 0."
+   ],
+   [
+    "96–97",
+    "sumberData = namaFile\nfmt.Println(\"Selesai, jumlah judul:\", len(judul))",
+    "Mencatat sumber data dan mencetak jumlah judul di terminal."
+   ],
+   [
+    "100–123",
+    "func buatDataContoh() {\n    contoh := []string{ \"Premium Leather Wallet for Men\", … }\n    nilai := []float64{4.5, 3.2, …}",
+    "Data contoh jika dataset belum ada: 20 judul buatan sendiri (bukan data asli Amazon) beserta ratingnya."
+   ],
+   [
+    "125–130",
+    "for ulang := 0; ulang < 1000; ulang++ {\n    for k := 0; k < len(contoh); k++ {\n        judul = append(judul, strings.ToLower(contoh[k]))\n        rating = append(rating, nilai[k])\n    }\n}",
+    "20 judul diulang 1000 kali = 20.000 judul, supaya waktunya cukup besar untuk diukur."
+   ],
+   [
+    "134–144",
+    "func ukurIteratif(data []string, kata string, ulang int) (float64, int) {\n    total := 0\n    mulai := time.Now()\n    for u := 0; u < ulang; u++ {\n        for k := 0; k < len(data); k++ {\n            total += naiveIteratif(data[k], kata)\n        }\n    }\n    waktu := time.Since(mulai).Seconds() * 1000 / float64(ulang)\n    return waktu, total\n}",
+    "Mengukur waktu versi iteratif pada slice <code>data</code> (bisa semua judul, atau sebagian untuk uji skala), diulang sebanyak <code>ulang</code> kali. <code>time.Since</code> × 1000 ÷ ulang = waktu rata-rata dalam milidetik. <code>total</code> dipakai untuk mengecek hasil kedua versi sama."
+   ],
+   [
+    "146–156",
+    "func ukurRekursif(data []string, kata string, ulang int) (float64, int) {\n    … total += naiveRekursif(data[k], kata, 0, 0) …\n}",
+    "Sama persis untuk versi rekursif, dimulai dari i = 0, j = 0."
+   ],
+   [
+    "158–164",
+    "func totalKarakter(data []string) int {\n    total := 0\n    for k := 0; k < len(data); k++ {\n        total += len(data[k])\n    }\n    return total\n}",
+    "Menghitung n = jumlah panjang semua judul di dalam slice data. Dipakai di Beranda, halaman Hasil, dan Uji Skalabilitas."
+   ],
+   [
+    "166–180",
+    "const gaya = `<style>\nbody { font-family: Arial, … }\n…\n</style>`",
+    "CSS (tampilan website) disimpan dalam konstanta string berbaris banyak (backtick)."
+   ],
+   [
+    "180–192",
+    ".judulbesar { font-size: 34px; … }\n.angka { display: flex; … }\n.batang { … }  .bi { background: #1a3c6e; }  .br { background: #e4002b; }\nsvg { width: 100%; … }\n@media (max-width: 700px) { table { display: block; overflow-x: auto; … } }",
+    "CSS tambahan: judul pemenang yang besar, kotak angka, batang grafik (biru = iteratif, merah = rekursif), grafik SVG, dan tabel yang bisa digeser di layar HP."
+   ],
+   [
+    "195–201",
+    "func tulisAtas(w http.ResponseWriter, judulHalaman string) {\n    fmt.Fprint(w, \"<!DOCTYPE html>…\")\n    …\n}",
+    "Menulis bagian atas setiap halaman: kepala HTML, CSS, judul, dan menu. <code>w</code> adalah \"kertas\" jawaban yang dikirim ke browser; <code>fmt.Fprint(w, …)</code> menulis ke situ."
+   ],
+   [
+    "203–205",
+    "func tulisBawah(w http.ResponseWriter) { … }",
+    "Menulis bagian bawah halaman."
+   ],
+   [
+    "207",
+    "func halamanUtama(w http.ResponseWriter, r *http.Request) {",
+    "Fungsi halaman beranda. Setiap fungsi halaman menerima <code>w</code> (untuk menulis jawaban) dan <code>r</code> (isi permintaan dari browser)."
+   ],
+   [
+    "211–212",
+    "fmt.Fprintf(w, \"<b>Sumber data:</b> %s<br>\", sumberData)\nfmt.Fprintf(w, \"<b>Jumlah judul produk:</b> %d<br>\", len(judul))",
+    "Menampilkan sumber data dan <b>N</b> = jumlah judul produk. <code>%s</code> dan <code>%d</code> diganti nilai variabel."
+   ],
+   [
+    "224–232",
+    "fmt.Fprint(w, `<form action=\"/hasil\" method=\"get\">\n  <input type=\"text\" name=\"positif\" …>\n  <input type=\"text\" name=\"negatif\" …>\n  <input type=\"number\" name=\"ulang\" …>\n  <button type=\"submit\">Bandingkan</button>\n</form>`)",
+    "Form HTML. Saat tombol ditekan, browser membuka alamat <code>/hasil?positif=…&negatif=…&ulang=5</code>."
+   ],
+   [
+    "237–247",
+    "func pisahKata(isian string) []string {\n    potongan := strings.Split(isian, \",\")\n    for k := 0; k < len(potongan); k++ {\n        kata := strings.ToLower(strings.TrimSpace(potongan[k]))\n        if kata != \"\" {\n            hasil = append(hasil, kata)\n        }\n    }\n    return hasil\n}",
+    "Memecah \"best, premium\" menjadi [\"best\", \"premium\"]. Split memotong di tanda koma, TrimSpace membuang spasi, ToLower membuat huruf kecil. Kata kosong tidak dimasukkan."
+   ],
+   [
+    "250–255",
+    "positif := pisahKata(r.FormValue(\"positif\"))\nnegatif := pisahKata(r.FormValue(\"negatif\"))\nulang, err := strconv.Atoi(r.FormValue(\"ulang\"))\nif err != nil || ulang < 1 || ulang > 50 {\n    ulang = 5\n}",
+    "Halaman Hasil: mengambil isian form. <code>Atoi</code> mengubah teks menjadi int; jika gagal atau di luar 1–50, dipakai 5."
+   ],
+   [
+    "257–266",
+    "var semuaKata []string\nvar jenisKata []string\nfor k := 0; k < len(positif); k++ { … }\nfor k := 0; k < len(negatif); k++ { … }",
+    "Menggabungkan kata positif dan negatif menjadi satu slice; jenisnya disimpan di slice lain dengan indeks yang sama."
+   ],
+   [
+    "268–276",
+    "banyakKata := len(semuaKata)\nkemunculan := make([]int, banyakKata)\n…\nwaktuIteratif := make([]float64, banyakKata)\nwaktuRekursif := make([]float64, banyakKata)\nhasilSama := make([]bool, banyakKata)",
+    "Slice untuk menyimpan hasil setiap kata. Semua hasil dihitung dulu, baru ditampilkan, supaya judul pemenang bisa ditulis paling atas."
+   ],
+   [
+    "278–283",
+    "totalIteratif := 0.0\ntotalRekursif := 0.0\ntotalPerbandingan := 0\nmenangIteratif := 0\nmenangRekursif := 0\nwaktuTerbesar := 0.0",
+    "Penjumlah total waktu dan perbandingan, penghitung berapa kata yang dimenangkan masing-masing versi, dan waktu terbesar (untuk panjang batang grafik)."
+   ],
+   [
+    "285–302",
+    "for k := 0; k < banyakKata; k++ {\n    kata := semuaKata[k]\n    jumlahRating := 0.0\n    for d := 0; d < len(judul); d++ {\n        ketemu := naiveIteratif(judul[d], kata)\n        if ketemu > 0 { kemunculan[k] += ketemu; produk[k]++; jumlahRating += rating[d] }\n        perbandingan[k] += hitungPerbandingan(judul[d], kata)\n        if len(judul[d]) >= len(kata) { pergeseran[k] += len(judul[d]) - len(kata) + 1 }\n    }\n    if produk[k] > 0 { rataRating[k] = jumlahRating / float64(produk[k]) }",
+    "<b>Tahap 1</b> (tidak diukur waktunya): untuk setiap kata, hitung kemunculan, jumlah produk, rata-rata rating, jumlah perbandingan huruf (Σ Ci), dan pergeseran Σ (L − m + 1)."
+   ],
+   [
+    "304–311",
+    "wi, hi := ukurIteratif(judul, kata, ulang)\nwr, hr := ukurRekursif(judul, kata, ulang)\nwaktuIteratif[k] = wi\nwaktuRekursif[k] = wr\nhasilSama[k] = hi == hr\ntotalIteratif += wi\ntotalRekursif += wr\ntotalPerbandingan += perbandingan[k]",
+    "<b>Tahap 2</b>: mengukur waktu kedua versi pada semua judul, menyimpan hasilnya, mengecek hasil hitungan keduanya sama, lalu menjumlahkan total."
+   ],
+   [
+    "312–322",
+    "if wi < wr {\n    menangIteratif++\n} else if wr < wi {\n    menangRekursif++\n}\nif wi > waktuTerbesar { waktuTerbesar = wi }\nif wr > waktuTerbesar { waktuTerbesar = wr }",
+    "<b>Pengecekan per kata</b>: versi yang waktunya lebih kecil mendapat 1 kemenangan. Waktu terbesar dicari dengan cara mencari nilai maksimum."
+   ],
+   [
+    "327–331",
+    "if banyakKata == 0 || totalIteratif == 0 || totalRekursif == 0 {\n    fmt.Fprint(w, \"<p>Masukkan minimal satu kata sentimen.</p>\")\n    tulisBawah(w)\n    return\n}",
+    "Jika tidak ada kata yang diisi, tampilkan pesan dan berhenti (mencegah pembagian dengan nol)."
+   ],
+   [
+    "333–340",
+    "pemenang := \"\"\nif totalIteratif < totalRekursif {\n    pemenang = fmt.Sprintf(\"Iteratif %.2fx lebih cepat\", totalRekursif/totalIteratif)\n} else if totalRekursif < totalIteratif {\n    pemenang = fmt.Sprintf(\"Rekursif %.2fx lebih cepat\", totalIteratif/totalRekursif)\n} else {\n    pemenang = \"Iteratif dan rekursif sama cepat\"\n}",
+    "<b>Pengecekan pemenang</b>: membandingkan total waktu. Berapa kali lebih cepat = waktu yang lambat ÷ waktu yang cepat."
+   ],
+   [
+    "341–344",
+    "n := totalKarakter(judul)\nfmt.Fprintf(w, \"<div class='judulbesar'><b>%s</b></div>\", pemenang)\nfmt.Fprintf(w, \"<p>Total waktu rata-rata untuk %d kata …\", …)",
+    "Menampilkan judul besar pemenang (contoh: \"Iteratif 1.51x lebih cepat\") dan ringkasannya."
+   ],
+   [
+    "346–351",
+    "fmt.Fprint(w, \"<div class='angka'>\")\nfmt.Fprintf(w, \"<div><b>%.1f ms</b><span>Iteratif, total</span></div>\", totalIteratif)\n…\nfmt.Fprintf(w, \"…%.2f…Perbandingan per karakter teks per kata…\", float64(totalPerbandingan)/float64(n)/float64(banyakKata))",
+    "Empat angka besar: total waktu iteratif, total waktu rekursif, total perbandingan huruf, dan rata-rata perbandingan per karakter per kata (total ÷ n ÷ banyak kata). Nilainya mendekati 1, artinya mendekati kasus terbaik."
+   ],
+   [
+    "353–361",
+    "fmt.Fprint(w, \"<h2>Grafik Waktu per Kata</h2>\")\nfor k := 0; k < banyakKata; k++ {\n    lebarI := waktuIteratif[k] / waktuTerbesar * 75\n    lebarR := waktuRekursif[k] / waktuTerbesar * 75\n    … <i class='bi' style='width:%.1f%%'></i> …\n}",
+    "<b>Grafik batang</b>: panjang batang = waktu ÷ waktu terbesar × 75%. Batang biru = iteratif, merah = rekursif. <code>%%</code> mencetak tanda persen."
+   ],
+   [
+    "363–380",
+    "fmt.Fprint(w, \"<h2>Tabel Hasil</h2>\")\n…\nfor k := 0; k < banyakKata; k++ {\n    lebihCepat := \"Sama\"\n    if waktuIteratif[k] < waktuRekursif[k] { lebihCepat = \"Iteratif\" } else if … { lebihCepat = \"Rekursif\" }\n    if !hasilSama[k] { lebihCepat = \"HASIL BERBEDA!\" }\n    …\n}",
+    "Tabel hasil per kata, termasuk kolom Lebih Cepat. Jika hasil hitungan kedua versi berbeda, ditulis HASIL BERBEDA!"
+   ],
+   [
+    "382–393",
+    "fmt.Fprint(w, \"<div class='kotak'><b>Pengecekan:</b> \")\nif totalIteratif < totalRekursif {\n    fmt.Fprintf(w, \"<b>ITERATIF UNGGUL</b>, lebih cepat %.2f kali …\", …)\n} else if totalRekursif < totalIteratif {\n    fmt.Fprintf(w, \"<b>REKURSIF UNGGUL</b> …\", …)\n} else {\n    fmt.Fprint(w, \"<b>SAMA CEPAT</b> \")\n}",
+    "<b>Kotak pengecekan</b>: kesimpulan siapa yang unggul, berapa kali lebih cepat, berapa kata dimenangkan masing-masing, dan alasannya."
+   ],
+   [
+    "395–399",
+    "fmt.Fprint(w, \"<h2>Kompleksitas</h2><table>\")\n…",
+    "Tabel ringkasan kompleksitas."
+   ],
+   [
+    "404–412",
+    "func halamanSkala(w http.ResponseWriter, r *http.Request) {\n    kata := strings.ToLower(strings.TrimSpace(r.FormValue(\"kata\")))\n    if kata == \"\" { kata = \"broken\" }\n    ulang, err := strconv.Atoi(r.FormValue(\"ulang\"))\n    …",
+    "<b>Halaman Uji Skalabilitas</b>. Mengambil kata (bawaan \"broken\") dan jumlah pengulangan dari form."
+   ],
+   [
+    "414–420",
+    "tulisAtas(w, \"Uji Skalabilitas: Waktu terhadap Ukuran Data\")\n…\nfmt.Fprintf(w, `<form action=\"/skala\" method=\"get\"> …`, html.EscapeString(kata), ulang)",
+    "Judul, penjelasan singkat, dan form."
+   ],
+   [
+    "417–422",
+    "fmt.Fprintf(w, `<form action=\"/langkah\" …>…`, …)\nfmt.Fprintf(w, \"<p>n = %d, m = %d, …\", len(teks), len(pola), len(teks)-len(pola)+1)",
+    "Menampilkan form serta nilai n, m, dan jumlah posisi geser n − m + 1."
+   ],
+   [
+    "422–428",
+    "persen := []int{10, 25, 50, 75, 100}\nnilaiN := make([]int, len(persen))\nwaktuI := make([]float64, len(persen))\nwaktuR := make([]float64, len(persen))\nbanyakJudul := make([]int, len(persen))\nmenangI := 0\nwaktuMaks := 0.0",
+    "Lima ukuran data (persen dari semua judul) dan slice untuk menyimpan n serta waktu di setiap ukuran."
+   ],
+   [
+    "430–449",
+    "for k := 0; k < len(persen); k++ {\n    banyak := len(judul) * persen[k] / 100\n    …\n    data := judul[:banyak]\n    nilaiN[k] = totalKarakter(data)\n    waktuI[k], _ = ukurIteratif(data, kata, ulang)\n    waktuR[k], _ = ukurRekursif(data, kata, ulang)\n    if waktuI[k] < waktuR[k] { menangI++ }\n    …\n}",
+    "Untuk setiap persen: ambil potongan <code>judul[:banyak]</code>, hitung n, ukur waktu kedua versi, dan hitung berapa kali iteratif menang. Waktu maksimum dicari untuk skala grafik."
+   ],
+   [
+    "454–465",
+    "akhir := len(persen) - 1\n…\nlebar := 900.0\ntinggi := 360.0\nkiri := 60.0\n…\nskalaY := waktuMaks * 1.1\nnMaks := float64(nilaiN[akhir])",
+    "Ukuran grafik dan batas sumbu. Sumbu X = n (karakter), sumbu Y = waktu (ms)."
+   ],
+   [
+    "467–475",
+    "fmt.Fprintf(w, \"<svg viewBox='0 0 %.0f %.0f'>\", lebar, tinggi)\nfor g := 0; g <= 4; g++ {\n    nilai := skalaY * float64(g) / 4\n    y := tinggi - bawah - nilai/skalaY*(tinggi-atas-bawah)\n    … <line …/> … <text …>%.1f</text> …\n}",
+    "Menggambar grafik dengan SVG (gambar dari teks): 5 garis bantu horizontal beserta angka ms di kiri. Posisi y dihitung dari perbandingan nilai terhadap skala maksimum."
+   ],
+   [
+    "477–496",
+    "titikI := \"\"\ntitikR := \"\"\nfor k := 0; k < len(persen); k++ {\n    x := kiri + float64(nilaiN[k])/nMaks*(lebar-kiri-kanan)\n    yI := …\n    yR := …\n    titikI += fmt.Sprintf(\"%.1f,%.1f \", x, yI)\n    …\n}\n… <polyline points='%s' …/> …\n… <circle …/> …",
+    "Menghitung koordinat setiap titik (x dari n, y dari waktu), lalu menggambar garis (<code>polyline</code>) biru untuk iteratif dan merah untuk rekursif, beserta titik-titiknya (<code>circle</code>)."
+   ],
+   [
+    "499–514",
+    "fmt.Fprint(w, \"<table><tr><th>Data</th><th>Jumlah Judul</th><th>n (karakter)</th>…\")\nfor k := 0; k < len(persen); k++ {\n    lebihCepat := \"Sama\"\n    …\n    rasio := 0.0\n    if waktuI[k] > 0 { rasio = waktuR[k] / waktuI[k] }\n    …\n}",
+    "Tabel uji skala: ukuran data, n, waktu, rasio rekursif ÷ iteratif, dan siapa yang lebih cepat di setiap ukuran."
+   ],
+   [
+    "516–529",
+    "fmt.Fprint(w, \"<div class='kotak'><b>Pengecekan:</b> \")\nif menangI*2 > len(persen) {\n    … ITERATIF UNGGUL …\n} else if menangI*2 < len(persen) {\n    … REKURSIF UNGGUL …\n} else { … SEIMBANG … }\nif nilaiN[0] > 0 && waktuI[0] > 0 && waktuR[0] > 0 {\n    … n naik %.1f kali … iteratif naik %.1f kali … rekursif naik %.1f kali …\n}",
+    "<b>Pengecekan uji skala</b>: versi yang menang di lebih dari separuh ukuran data dinyatakan unggul. Lalu dibandingkan kenaikan n dengan kenaikan waktu. Jika kenaikannya hampir sama, berarti waktunya naik <b>linear</b> terhadap n."
+   ],
+   [
+    "535–542",
+    "teks := strings.ToLower(r.FormValue(\"teks\"))\npola := strings.ToLower(r.FormValue(\"pola\"))\nif teks == \"\" { teks = \"cheap case, not cheap\" }\nif pola == \"\" { pola = \"cheap\" }",
+    "Halaman Langkah demi Langkah: mengambil teks dan pola dari form. Jika kosong, dipakai contoh bawaan."
+   ],
+   [
+    "543–548",
+    "if len(teks) > 60 {\n    teks = teks[:60]\n}\nif len(pola) > 15 {\n    pola = pola[:15]\n}",
+    "Dibatasi supaya catatan langkahnya tidak terlalu panjang. <code>teks[:60]</code> = 60 huruf pertama."
+   ],
+   [
+    "560–566",
+    "catatan = nil\nlangkahIteratif(teks, pola)\n…\nfor k := 0; k < len(catatan); k++ {\n    fmt.Fprintln(w, html.EscapeString(catatan[k]))\n}",
+    "Mengosongkan catatan (<code>nil</code>), menjalankan langkahIteratif, lalu menulis setiap catatan sebagai satu baris di dalam <code>&lt;pre&gt;</code>."
+   ],
+   [
+    "560–566",
+    "catatan = nil\nlangkahRekursif(teks, pola, 0, 0, 0)\n…",
+    "Sama untuk versi rekursif, dimulai dari i = 0, j = 0, dan kedalaman 0."
+   ],
+   [
+    "578–583",
+    "n := len(teks)\nm := len(pola)\ngeser := n - m + 1\nif geser < 0 {\n    geser = 0\n}",
+    "Halaman Langkah: menghitung banyaknya posisi geser n − m + 1. Jika pola lebih panjang dari teks, nilainya dibuat 0."
+   ],
+   [
+    "584–585",
+    "fmt.Fprint(w, \"<h2>Perhitungan Manual: Sum of Ci</h2>…\")\nfmt.Fprintln(w, \"Ci = banyak perbandingan huruf di posisi i\")",
+    "Judul kotak perhitungan manual Σ Ci di halaman Langkah demi Langkah."
+   ],
+   [
+    "586–596",
+    "total := 0\nrincian := \"\"\nfor i := 0; i <= n-m; i++ {\n    ci := hitungPerbandingan(teks[i:i+m], pola)\n    fmt.Fprintf(w, \"i = %d  ->  C%d = %d\\n\", i, i, ci)\n    total += ci\n    if i > 0 {\n        rincian += \" + \"\n    }\n    rincian += strconv.Itoa(ci)\n}",
+    "Untuk setiap posisi i, Ci dihitung dengan memanggil hitungPerbandingan pada potongan teks sepanjang m mulai dari i (<code>teks[i:i+m]</code>), sehingga hasilnya tepat banyaknya perbandingan di posisi itu. Ci dijumlahkan ke <code>total</code>, dan disusun menjadi teks rincian seperti \"4 + 1 + 1\". <code>strconv.Itoa</code> mengubah angka menjadi teks."
+   ],
+   [
+    "597",
+    "fmt.Fprintf(w, \"\\nsum Ci = %s = %d\\n\\n\", rincian, total)",
+    "Menampilkan Σ Ci, misalnya \"sum Ci = 3 + 1 + 4 = 8\"."
+   ],
+   [
+    "598–599",
+    "fmt.Fprintf(w, \"Terbaik  :  sum(i=0..n-m) 1 … = %d\\n\", geser)\nfmt.Fprintf(w, \"Terburuk :  sum(i=0..n-m) sum(j=0..m-1) 1 … = %d * %d = %d\\n\", geser, m, geser*m)",
+    "Batas rumus: terbaik Σ 1 = n − m + 1, terburuk Σ Σ 1 = (n − m + 1)·m. Σ Ci selalu berada di antara keduanya."
+   ]
+  ]
+ }
+];
+
+document.getElementById('fileList').innerHTML = files.map(f => `<div><code>${esc(f.name)}</code><br>${f.role}</div>`).join('');
+document.getElementById('nav').innerHTML = '<a href="#kamus">Kamus syntax</a>' + files.map(f => `<a href="#${f.id}">${esc(f.name)}</a>`).join('') + '<a href="#html">Alur website</a>';
+document.getElementById('fileSections').innerHTML = files.map(f => `
+<section class="band" id="${f.id}"><div class="wrap">
+  <h2><code>${esc(f.name)}</code></h2>
+  <p>${f.role}</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Baris</th><th>Kode</th><th>Penjelasan</th></tr></thead>
+    <tbody>${f.rows.map(([n, c, e]) => `<tr><td class="n">${esc(n)}</td><td class="c">${esc(c)}</td><td class="e">${e}</td></tr>`).join('')}</tbody>
+  </table></div>
+</div></section>`).join('');
+}
+</script>
+</body>
+</html>
